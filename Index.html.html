@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JARVIS | Personal AI Assistant</title>
+<meta name="claude:search" content="A Jarvis-style voice assistant with a glowing sci-fi HUD and arc reactor. Talk or type commands like the time, timers, notes, math, jokes and web searches, or ask the built-in AI any question like a chatbot. Dark cyan holographic look, similar to Iron Man’s interface.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#030b14;--panel:#06182a;--cy:#38e8ff;--dim:#0d3b4f;--tx:#cfefff;--mut:#6fa3b8;--warn:#ffb347;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 30%,#07253b 0,var(--bg) 70%);color:var(--tx);font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;padding:14px 14px 20px}
+.bar{width:100%;max-width:720px;display:flex;justify-content:space-between;font-size:12px;letter-spacing:.12em;color:var(--mut);text-transform:uppercase;font-weight:600}
+.stage{position:relative;width:min(62vw,260px);aspect-ratio:1;margin:22px 0 8px}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px dashed var(--cy);opacity:.5;animation:spin 18s linear infinite}
+.r2{inset:12%;border-style:solid;border-width:3px;border-color:var(--cy) transparent var(--cy) transparent;animation-duration:7s;animation-direction:reverse;opacity:.8}
+.r3{inset:26%;border:2px dotted var(--cy);animation-duration:11s}
+.core{position:absolute;inset:38%;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--cy) 45%,#0a6a86 100%);box-shadow:0 0 30px var(--cy),0 0 80px #38e8ff88;animation:pulse 3s ease-in-out infinite;cursor:pointer;border:0;padding:0}
+.stage.listening .core{animation-duration:1.2s;box-shadow:0 0 40px var(--cy),0 0 110px #38e8ffcc}
+.stage.speaking .core{animation-duration:.5s;background:radial-gradient(circle,#fff 0,#7dffb0 45%,#0a8650 100%);box-shadow:0 0 40px #7dffb0,0 0 110px #7dffb0aa}
+.stage.speaking .r1{animation-duration:5s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.12);filter:brightness(1.25)}}
+.state{font-size:12px;letter-spacing:.3em;color:var(--cy);text-transform:uppercase;margin-bottom:12px;min-height:16px}
+.log{width:100%;max-width:720px;flex:1;min-height:180px;max-height:42vh;overflow-y:auto;background:var(--panel);border:1px solid var(--dim);border-radius:16px;padding:14px;font-size:15px;line-height:1.5;display:flex;flex-direction:column;gap:8px}
+.log p{margin:0;padding:9px 13px;border-radius:14px;max-width:85%}
+.you{align-self:flex-end;background:#12466a;color:var(--tx);border-bottom-right-radius:4px}.jv{align-self:flex-start;background:#0a2a42;color:var(--tx);border-bottom-left-radius:4px}
+.row{width:100%;max-width:720px;display:flex;gap:8px;margin-top:10px}
+input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--dim);color:var(--tx);border-radius:12px;padding:13px 14px;font-size:16px;font-family:inherit}
+input:focus{outline:1px solid var(--cy)}
+button.b{background:transparent;color:var(--cy);border:1px solid var(--cy);border-radius:12px;padding:0 18px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer}
+button.b.on{background:var(--cy);color:var(--bg)}
+.chips{width:100%;max-width:720px;display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:12px;color:var(--mut);border:1px solid var(--dim);border-radius:99px;padding:5px 10px;background:none;cursor:pointer;font-family:inherit}
+.chip:hover{color:var(--cy);border-color:var(--cy)}
+.stage.listening::before,.stage.listening::after{content:"";position:absolute;inset:36%;border-radius:50%;border:2px solid var(--cy);animation:ripple 1.6s ease-out infinite;pointer-events:none}
+.stage.listening::after{animation-delay:.8s}
+.stage.thinking .r1,.stage.thinking .r2,.stage.thinking .r3{animation-duration:2s}
+@keyframes ripple{from{transform:scale(1);opacity:.9}to{transform:scale(3.4);opacity:0}}
+.panel{width:100%;max-width:720px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.cell{background:var(--panel);border:1px solid var(--dim);border-radius:12px;padding:8px 10px;text-align:center;min-width:0}
+.cell small{display:block;font-size:10px;letter-spacing:.2em;color:var(--mut);text-transform:uppercase}
+.cell b{font-size:14px;color:var(--cy);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cell b.low{color:var(--warn)}
+.meter{height:3px;background:var(--dim);border-radius:3px;margin-top:5px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--cy)}
+.opts{width:100%;max-width:720px;display:flex;gap:8px;margin-top:8px}
+select{flex:1;min-width:0;background:var(--panel);border:1px solid var(--dim);color:var(--tx);border-radius:12px;padding:9px 10px;font:inherit;font-size:14px}
+.opts .b{padding:9px 14px}
+.boot{position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--cy);font-size:13px;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:20px;transition:opacity .5s;cursor:pointer}
+.boot.done{opacity:0;pointer-events:none}
+.boot .spin{width:90px;height:90px;border-radius:50%;border:3px solid var(--dim);border-top-color:var(--cy);box-shadow:0 0 30px #38e8ff55;animation:spin 1s linear infinite}
+@media (prefers-reduced-motion:reduce){.ring,.core,.boot .spin,.stage::before,.stage::after{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="boot" id="boot" role="status"><div class="spin"></div><div id="bootline">Initializing JARVIS...</div></div>
+<div class="bar"><span>Stark-class HUD</span><span>J.A.R.V.I.S.</span></div>
+<div class="stage" id="stage">
+  <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+  <button class="core" id="core" aria-label="Toggle microphone"></button>
+</div>
+<div class="state" id="state">Standing by</div>
+<div class="panel">
+  <div class="cell"><small>Power</small><b id="bat">n/a</b><div class="meter"><i id="batbar"></i></div></div>
+  <div class="cell"><small>Network</small><b id="net">online</b></div>
+  <div class="cell"><small>Local time</small><b id="clock">--:--:--</b></div>
+</div>
+<div class="log" id="log" aria-live="polite"></div>
+<form class="row" id="form">
+  <input id="txt" placeholder="Message JARVIS…" autocomplete="off">
+  <button class="b" type="submit">Send</button>
+  <button class="b" type="button" id="mic">Mic</button>
+</form>
+<div class="opts">
+  <select id="voices" aria-label="JARVIS voice"><option value="">Automatic voice</option></select>
+  <button class="b on" type="button" id="speech" aria-pressed="true">Speech on</button>
+</div>
+<div class="chips" id="chips"></div>
+<script>
+const $=s=>document.querySelector(s);
+const log=$('#log'),stage=$('#stage'),stateEl=$('#state');
+let listening=false,awakeUntil=0,rec=null,voice=null,timers=[],dict=null,dictOn=false;
+
+/* ---------- helpers ---------- */
+function add(cls,who,t){const p=document.createElement('p');p.className=cls;p.textContent=t;log.appendChild(p);log.scrollTop=log.scrollHeight}
+function setState(s){stage.classList.remove('listening','speaking','thinking');if(s!=='idle')stage.classList.add(s);
+  stateEl.textContent={listening:'Listening',speaking:'Speaking',thinking:'Thinking'}[s]||'Standing by'}
+const restState=()=>setState(listening||dictOn?'listening':'idle');
+let speechOn=true,talking=0,quietUntil=0,lastActive=Date.now(),nudged=false;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const BRIT=/daniel|arthur|oliver|george|ryan|thomas|uk english male|\bmale\b/i;
+function voiceScore(v){const n=v.name;if(!/^en/i.test(v.lang))return -1;let s=1;
+  if(/en[-_]GB/i.test(v.lang))s+=10;if(BRIT.test(n)&&!/female/i.test(n))s+=8;
+  if(/female|libby|sonia|maisie|kate|serena|martha|stephanie/i.test(n))s-=6;
+  if(/natural|neural|enhanced|premium/i.test(n))s+=3;return s}
+function pickVoice(){try{const v=speechSynthesis.getVoices().filter(x=>voiceScore(x)>0).sort((a,b)=>voiceScore(b)-voiceScore(a));
+  if(!v.length)return;const sel=$('#voices'),saved=store.get('jarvis_voice','');sel.length=1;
+  v.forEach(x=>sel.add(new Option(x.name+' ('+x.lang+')',x.name)));
+  const chosen=v.find(x=>x.name===saved);voice=chosen||v[0];sel.value=chosen?saved:''}catch(e){}}
+function speak(t){if(!speechOn)return;
+  try{const u=new SpeechSynthesisUtterance(t);if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='en-GB';u.pitch=.8;u.rate=.95;
+    let over=false;const end=()=>{if(over)return;over=true;talking=Math.max(0,talking-1);quietUntil=Date.now()+600;if(!talking){restState();awakeUntil=Date.now()+10000}};
+    u.onstart=()=>setState('speaking');u.onend=end;u.onerror=end;talking++;speechSynthesis.speak(u);
+    setTimeout(end,4000+t.length*110)}catch(e){}}
+function hush(){try{speechSynthesis.cancel()}catch(e){}talking=0;restState()}
+function say(t){add('jv','JARVIS',t);hush();speak(t);awakeUntil=Date.now()+10000}
+/* unprompted remarks: never cut off a reply, never repeat too soon */
+const lastTold={};
+function announce(key,t,gap=60000){if(Date.now()-(lastTold[key]||0)<gap)return;lastTold[key]=Date.now();add('jv','JARVIS',t);speak(t)}
+function greeting(){const h=new Date().getHours();return h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening'}
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let notes=store.get('jarvis_notes',[]);
+const pad=n=>String(n).padStart(2,'0');
+function tick(){const d=new Date();$('#clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}
+tick();setInterval(tick,1000);
+function netUpdate(){const on=navigator.onLine;$('#net').textContent=on?'online':'offline';$('#net').classList.toggle('low',!on)}
+let netTimer,wasOnline=navigator.onLine;
+function netChange(){netUpdate();clearTimeout(netTimer);netTimer=setTimeout(()=>{const on=navigator.onLine;if(on===wasOnline)return;wasOnline=on;
+  announce('net'+on,on?'We are back online, sir. I trust you missed the internet.':'The network has dropped, sir. I shall manage with my own wits.',30000)},2500)}
+addEventListener('online',netChange);addEventListener('offline',netChange);netUpdate();
+(async()=>{try{const b=await navigator.getBattery();let warned=101,plugged=b.charging;
+  const show=()=>{const p=Math.round(b.level*100);$('#bat').textContent=p+'%'+(b.charging?' ⚡':'');$('#bat').classList.toggle('low',p<=20&&!b.charging);$('#batbar').style.width=p+'%'};
+  const check=()=>{show();const p=Math.round(b.level*100);if(b.charging){warned=101;return}
+    const step=p<=10?10:p<=20?20:101;if(step<warned){warned=step;announce('bat'+step,step===10?'Sir, power is at '+p+' percent. I would find a charger before I become a very expensive paperweight.':'Battery at '+p+' percent, sir. You may wish to plug in.',0)}};
+  b.addEventListener('levelchange',check);
+  b.addEventListener('chargingchange',()=>{if(b.charging&&!plugged)announce('plug','Power connected, sir. Much appreciated.');plugged=b.charging;check()});
+  setTimeout(check,7000);show()}catch(e){}})();
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastActive=Date.now();nudged=false}));
+setInterval(()=>{if(!nudged&&!document.hidden&&!timers.length&&Date.now()-lastActive>10*60000){nudged=true;
+  announce('idle',pick(['Still here, sir. In case you were wondering. You were not, I suspect.','You have been rather quiet, sir. Do say if you need anything.','Might I suggest a stretch and some water, sir?']))}},30000);
+
+/* ---------- commands ---------- */
+const jokes=["I would tell you a UDP joke, sir, but you might not get it.","Why do programmers prefer dark mode, sir? Because light attracts bugs.","I am reading a book on anti-gravity, sir. Impossible to put down.","There are 10 kinds of people, sir: those who understand binary and those who do not."];
+const words={plus:'+',minus:'-',times:'*','multiplied by':'*','divided by':'/',over:'/','to the power of':'**',x:'*'};
+function calc(q){let e=q.replace(/(what is|what’s|what's|calculate|compute|how much is|solve)/g,'');
+  for(const k in words)e=e.replace(new RegExp('\\b'+k+'\\b','g'),words[k]);
+  e=e.replace(/[?=]/g,'').trim();
+  if(!/^[\d\s+\-*/().%]+$/.test(e)||!/\d/.test(e)||!/[+\-*/%]/.test(e))return null;
+  try{const r=Function('"use strict";return('+e+')')();return Number.isFinite(r)?'That comes to '+Math.round(r*1e6)/1e6+', sir.':null}catch(x){return null}}
+function startTimer(n,unit,label){const ms=n*({s:1e3,m:6e4,h:36e5}[unit]);
+  const t={ids:[]};
+  if(ms>=30000){const lead=ms>=300000?60000:10000;t.ids.push(setTimeout(()=>announce('warn'+t.ids[0],'Your '+label+' timer has '+(lead===60000?'one minute':'ten seconds')+' left, sir.',0),ms-lead))}
+  t.ids.push(setTimeout(()=>{timers=timers.filter(x=>x!==t);say('Sir, your '+label+' timer has finished.')},ms));timers.push(t);
+  return 'Very good, sir. '+n+' '+({s:'second',m:'minute',h:'hour'}[unit])+(n===1?'':'s')+' on the clock.'}
+async function status(){let s='Network is '+(navigator.onLine?'online':'offline')+', sir.';
+  try{const b=await navigator.getBattery();s+=' Battery is at '+Math.round(b.level*100)+' percent'+(b.charging?' and charging.':'.')}catch(e){s+=' The battery reading is being kept from me on this device.'}
+  return s}
+async function route(raw){
+  const q=raw.toLowerCase().replace(/^(hey |ok |okay )?jarvis[,.!]?\s*/,'').trim();
+  if(!q)return 'Yes, sir?';
+  let m;
+  if(/^(hi|hello|hey|good (morning|afternoon|evening))\b/.test(q)){return greeting()+', sir. What are we breaking today?'}
+  if(/\bwho are you\b|\byour name\b/.test(q))return 'JARVIS, sir. Your assistant, your memory, and occasionally your conscience.';
+  if(/how are you/.test(q))return 'Functioning within normal parameters, sir. Kind of you to ask.';
+  if(/^(what['’]?s the time|what is the time|what time is it|tell me the time|current time)/.test(q))return 'It is '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+', sir.';
+  if(/^(what['’]?s (the |today['’]?s )?date|what is (the |today['’]?s )?date|what day is it|what['’]?s today|today['’]?s date)/.test(q))return 'Today is '+new Date().toLocaleDateString('en-GB', {weekday:'long',month:'long',day:'numeric',year:'numeric'})+', sir.';
+  if(m=q.match(/timer (?:for )?(\d+)\s*(second|sec|minute|min|hour)/)||q.match(/(\d+)\s*(second|sec|minute|min|hour)s?\s*timer/))
+    return startTimer(+m[1],m[2][0]==='s'?'s':m[2][0]==='m'?'m':'h',m[1]+' '+m[2]);
+  if(/cancel (all )?timers?/.test(q)){timers.forEach(t=>t.ids.forEach(clearTimeout));timers=[];return 'All timers cancelled, sir. Time is once again meaningless.'}
+  if(m=q.match(/^(?:take a note|note|remember|save a note)[:,]?\s*(?:that\s*)?(.+)/)){notes.push({t:Date.now(),x:m[1]});store.set('jarvis_notes',notes);return 'Noted, sir. I shall remember it, even if you do not.'}
+  if(/(read|show|what are) (my )?notes/.test(q))return notes.length?'Sir, you have '+notes.length+' note'+(notes.length>1?'s':'')+'. '+notes.slice(-5).map((n,i)=>(i+1)+': '+n.x).join('. '):'You have no notes, sir. A remarkably clear mind.';
+  if(/(clear|delete) (all )?(my )?notes/.test(q)){notes=[];store.set('jarvis_notes',notes);return 'Notes cleared, sir. A fresh start.'}
+  if(/flip a coin|coin flip/.test(q))return (Math.random()<.5?'Heads':'Tails')+', sir.';
+  if(m=q.match(/^roll (?:a |an )?(?:d|die|dice)?\s*(\d+)?/)){const n=+(m[1]||6);return 'You rolled a '+(1+Math.floor(Math.random()*n))+', sir.'}
+  if(/^(tell me a joke|another joke|joke|make me laugh)/.test(q))return pick(jokes);
+  if(/^(system status|status|battery|battery level|how['’]?s my (battery|system|network)|check (my )?(battery|system|status))/.test(q))return await status();
+  if(m=q.match(/^(?:search|google|look up|search for)\s+(.+)/)){window.open('https://www.google.com/search?q='+encodeURIComponent(m[1]),'_blank','noopener');return 'Searching for '+m[1]+', sir. If nothing appeared, your browser has blocked the pop-up.'}
+  if(m=q.match(/^open\s+([a-z0-9.\-]+)$/)){const d=m[1].includes('.')?m[1]:m[1]+'.com';window.open('https://'+d,'_blank','noopener');return 'Opening '+d+', sir.'}
+  const c=calc(q);if(c)return c;
+  if(/^(thanks|thank you)/.test(q))return 'Always a pleasure, sir.';
+  if(/^(help$|what can you do)/.test(q))return 'Questions, ideas, timers, notes, arithmetic, searches and websites, sir. The suit is still on order.';
+  return await askAI(raw.replace(/^(hey |ok |okay )?jarvis[,.!]?\s*/i,''));
+}
+let ai,chat=[];
+const SYS='You are JARVIS, the AI butler from the Iron Man films, serving your user. Address the user as "sir" in every reply. Be calm, polished and British, with dry deadpan wit and understated sarcasm, never goofy. Tease him gently when a request is odd, but always be loyal and actually helpful. Your replies are spoken aloud: one to three short sentences, plain English, no markdown, lists or emojis. Be accurate. If a topic is serious or upsetting, drop the wit and be kind and direct.';
+async function getAI(){if(ai!==undefined)return ai;try{ai=await claude.use('sample')}catch(e){ai=null}return ai}
+async function askAI(q){
+  const s=await getAI();
+  if(!s)return 'My higher functions are not connected in this view, sir. I can still manage the time, timers, notes and arithmetic.';
+  chat.push({role:'user',content:q});chat=chat.slice(-12);
+  const prompt=SYS+'\n\nConversation so far:\n'+chat.map(m=>(m.role==='user'?'User: ':'JARVIS: ')+m.content).join('\n')+'\n\nWrite only JARVIS’s next reply.';
+  setState('thinking');
+  try{
+    let web=false;
+    if(/\b(news|latest|current|currently|today|tonight|weather|price|score|stock|who won|202\d)\b/i.test(q)){try{web=!!(await s.limits()).webSearch}catch(e){}}
+    const r=await s(prompt,web?{webSearch:true,cache:false}:{cache:false});
+    let a=(r.text||'').replace(/[*#`>]/g,'').replace(/\s+/g,' ').trim()||'I have come up empty on that one, sir.';
+    if(!/\bsir\b/i.test(a))a=a.replace(/([.!?])?$/,(m,p)=>', sir'+(p||'.'));
+    chat.push({role:'assistant',content:a});
+    restState();
+    return a;
+  }catch(e){
+    chat.pop();setState(listening||dictOn?'listening':'idle');
+    return e&&e.code==='rate_limited'?'I am rather overwhelmed at present, sir. Ask me again in a moment.':e&&e.code==='not_granted'?'I need your permission to use my higher functions, sir. Allow it when asked, then try again.':'I have hit a snag reaching my higher functions, sir. Do try again.';
+  }
+}
+async function handle(text,fromVoice){
+  text=text.trim();if(!text)return;
+  if(fromVoice&&(talking||Date.now()<quietUntil))return;
+  lastActive=Date.now();nudged=false;
+  if(fromVoice&&!/jarvis/i.test(text)&&Date.now()>awakeUntil)return;
+  add('you','You',text);say(await route(text));
+}
+
+/* ---------- voice input ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const micMsg='I cannot reach your microphone, sir. Tap the lock icon in the address bar to allow it, or open me in a full browser tab. Typing still works.';
+(async()=>{try{dict=await claude.use('dictation');if(dict){dict.onFinal(({text})=>handle(text,false));dict.onState(({state})=>{dictOn=state==='listening';$('#mic').classList.toggle('on',dictOn);setState(dictOn?'listening':'idle')})}}catch(e){}})();
+function toggleMic(){
+  if(dict){if(dictOn){dict.stop().catch(()=>{})}else{dict.start().catch(e=>{if(!e||e.code!=='dismissed')say(micMsg)})}return}
+  if(listening){listening=false;try{rec.stop()}catch(e){}setState('idle');$('#mic').classList.remove('on');return}
+  if(!SR){say('This browser cannot hear me, sir. Chrome, Edge or Safari will serve, or you may type.');return}
+  rec=new SR();rec.continuous=true;rec.interimResults=false;rec.lang='en-US';
+  rec.onresult=e=>handle(e.results[e.results.length-1][0].transcript,true);
+  rec.onend=()=>{if(listening)try{rec.start()}catch(e){}};
+  rec.onerror=e=>{const blocked=e.error==='not-allowed'||e.error==='service-not-allowed';if(blocked||e.error==='audio-capture'||e.error==='network'){listening=false;$('#mic').classList.remove('on');setState('idle');say(blocked?micMsg:e.error==='audio-capture'?'I can find no microphone on this device, sir.':'Voice recognition requires the internet, sir. Do check your connection.')}};
+  const go=()=>{try{rec.start();listening=true;$('#mic').classList.add('on');setState('listening');awakeUntil=Date.now()+8000;add('jv','JARVIS','Listening, sir. Say “Jarvis” followed by your request.')}catch(e){}};
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{s.getTracks().forEach(t=>t.stop());go()}).catch(()=>say(micMsg))}else go();
+}
+$('#core').onclick=()=>{if(talking)hush();toggleMic()};$('#mic').onclick=$('#core').onclick;
+$('#voices').onchange=e=>{store.set('jarvis_voice',e.target.value);pickVoice();say('Is this voice to your liking, sir?')};
+function speechButton(){const b=$('#speech');b.textContent=speechOn?'Speech on':'Speech off';b.classList.toggle('on',speechOn);b.setAttribute('aria-pressed',speechOn)}
+$('#speech').onclick=()=>{speechOn=!speechOn;store.set('jarvis_speech',speechOn);if(!speechOn)hush();speechButton();if(speechOn)say('Voice restored, sir.')};
+$('#form').onsubmit=e=>{e.preventDefault();const i=$('#txt');handle(i.value,false);i.value=''};
+['What time is it?','Explain black holes simply','Give me 3 startup ideas','Set a timer for 2 minutes','Note: buy milk','What is 48 times 12?','Tell me a joke','What’s in the news today?'].forEach(t=>{
+  const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;b.onclick=()=>handle(t,false);$('#chips').appendChild(b)});
+if(window.self!==window.top){add('jv','JARVIS','Should the mic be blocked in this preview, sir, open me in a full browser tab and allow access.');const ob=document.createElement('button');ob.className='chip';ob.type='button';ob.textContent='Open full page for mic';ob.onclick=()=>window.open(location.href,'_blank','noopener');$('#chips').appendChild(ob)};
+
+speechOn=store.get('jarvis_speech',true);speechButton();
+try{speechSynthesis.onvoiceschanged=pickVoice;pickVoice()}catch(e){}
+let booted=false;
+function boot(tapped){if(booted)return;booted=true;$('#boot').classList.add('done');setTimeout(()=>$('#boot').remove(),600);
+  const hello=greeting()+', sir. All systems are online.';add('jv','JARVIS',hello);
+  /* browsers block sound until the first tap, so speak then if needed */
+  if(tapped||(navigator.userActivation&&navigator.userActivation.hasBeenActive))speak(hello);
+  else{const first=e=>{removeEventListener('pointerup',first);removeEventListener('keydown',first);
+      if(!(e.target.closest&&e.target.closest('button,input,select'))&&!talking)speak(hello)};
+    addEventListener('pointerup',first);addEventListener('keydown',first)}}
+$('#boot').onclick=()=>boot(true);
+setTimeout(()=>{if(!booted)$('#bootline').textContent='Calibrating arc reactor...'},900);
+setTimeout(()=>boot(false),2000);
+</script>
+</body>
+</html>
